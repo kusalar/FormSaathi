@@ -1,33 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchUnifiedOpportunities } from "@/lib/opportunities/unified/aggregate";
+import {
+  enforceApiRateLimit,
+  NO_STORE_HEADERS,
+  PUBLIC_CACHE_HEADERS,
+} from "@/lib/security/rateLimit";
 
 export async function GET(request: NextRequest) {
-  try {
-    const refresh =
-      request.nextUrl.searchParams.get("refresh") === "1" ||
-      request.nextUrl.searchParams.get("refresh") === "true";
+  const refresh =
+    request.nextUrl.searchParams.get("refresh") === "1" ||
+    request.nextUrl.searchParams.get("refresh") === "true";
 
+  const limited = enforceApiRateLimit(request, {
+    prefix: refresh ? "api-rec-refresh" : "api-rec",
+    limit: refresh ? 5 : 60,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
+  try {
     const data = await fetchUnifiedOpportunities({ refresh });
 
     return NextResponse.json(data, {
       status: 200,
-      headers: {
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-      },
+      headers: refresh ? NO_STORE_HEADERS : PUBLIC_CACHE_HEADERS,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       {
         ok: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to aggregate recommendations",
+        error: "Failed to aggregate recommendations",
         items: [],
         providers: [],
         partialFailures: ["Unexpected server error"],
       },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

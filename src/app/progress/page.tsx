@@ -1,11 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Award, CheckCircle2, Clock, Bookmark, ArrowRight, CalendarClock, CalendarPlus, ExternalLink, Trash2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { SCHOLARSHIPS } from "@/lib/scholarships";
+import { NATIONAL_OFFICIAL_SCHOLARSHIPS } from "@/lib/scholarships/providers/national";
+import { WEST_BENGAL_SCHOLARSHIPS } from "@/lib/scholarships/providers/westBengal";
+import { CORPORATE_SCHOLARSHIPS } from "@/lib/scholarships/providers/corporate";
+import { OFFICIAL_INDIAN_INTERNSHIP_SOURCES } from "@/lib/opportunities/providers/indianOfficialSources";
+import { OFFICIAL_INDIAN_JOB_SOURCES } from "@/lib/opportunities/providers/indianOfficialJobs";
+import { OFFICIAL_COMPETITION_DIRECTORIES } from "@/lib/opportunities/competitions/providers/officialDirectories";
+import { UnifiedOpportunity } from "@/lib/opportunities/unified/types";
 import { buildGoogleCalendarUrl, downloadIcsFile, isValidIsoDate } from "@/lib/calendar";
 import { t, tf, UI_TEXT } from "@/lib/i18n";
 
@@ -25,6 +32,7 @@ export default function ProgressPage() {
     profileCompleteness,
     docProgress,
     savedScholarships,
+    toggleSaveScholarship,
     applicationTracking,
     updateOpportunityTracking,
     removeOpportunityTracking,
@@ -32,7 +40,81 @@ export default function ProgressPage() {
     setSelectedScholarship,
   } = useApp();
 
+  const [liveItemsById, setLiveItemsById] = useState<Record<string, UnifiedOpportunity>>({});
+
+  useEffect(() => {
+    const hasUnknownSaved = savedScholarships.some(
+      (id) => !SCHOLARSHIPS.some((s) => s.id === id)
+    );
+    if (!hasUnknownSaved) return;
+    let active = true;
+    fetch("/api/recommendations")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !Array.isArray(data?.items)) return;
+        const map: Record<string, UnifiedOpportunity> = {};
+        for (const item of data.items as UnifiedOpportunity[]) {
+          map[item.id] = item;
+        }
+        setLiveItemsById(map);
+      })
+      .catch(() => {
+        // Static official catalogs remain available as immediate fallback
+      });
+    return () => {
+      active = false;
+    };
+  }, [savedScholarships]);
+
   const savedItems = SCHOLARSHIPS.filter((s) => savedScholarships.includes(s.id));
+
+  const savedOtherItems = useMemo(() => {
+    const officialMap = new Map<string, { title: string; subtitle: string; url: string | null }>();
+    for (const s of [...NATIONAL_OFFICIAL_SCHOLARSHIPS, ...WEST_BENGAL_SCHOLARSHIPS, ...CORPORATE_SCHOLARSHIPS]) {
+      officialMap.set(s.id, {
+        title: s.title,
+        subtitle: `${s.provider} • ${s.amountLabel}`,
+        url: s.applicationUrl || s.officialSourceUrl || null,
+      });
+    }
+    for (const o of [
+      ...OFFICIAL_INDIAN_INTERNSHIP_SOURCES,
+      ...OFFICIAL_INDIAN_JOB_SOURCES,
+      ...OFFICIAL_COMPETITION_DIRECTORIES,
+    ]) {
+      officialMap.set(o.id, {
+        title: o.title,
+        subtitle: `${o.organisation} • ${o.stipendOrSalary || o.category}`,
+        url: o.applicationUrl || o.sourceUrl || null,
+      });
+    }
+
+    return savedScholarships
+      .filter((id) => !SCHOLARSHIPS.some((s) => s.id === id))
+      .map((id) => {
+        const live = liveItemsById[id];
+        if (live) {
+          return {
+            id,
+            title: live.title,
+            subtitle: `${live.organisation} • ${live.stipendOrReward || live.category}`,
+            url: live.applicationUrl || live.officialSourceUrl || null,
+          };
+        }
+        const staticMeta = officialMap.get(id);
+        if (staticMeta) {
+          return { id, ...staticMeta };
+        }
+        return {
+          id,
+          title: id,
+          subtitle: "Saved opportunity",
+          url: null,
+        };
+      });
+  }, [savedScholarships, liveItemsById]);
+
+  const totalSavedCount = savedItems.length + savedOtherItems.length;
   const trackedItems = Object.values(applicationTracking).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt)
   );
@@ -153,9 +235,13 @@ export default function ProgressPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                    <label
+                      htmlFor={`renewal-date-${item.opportunityId}`}
+                      className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-400"
+                    >
                       <span className="font-medium">{t(UI_TEXT.progress.renewalDueLabel, lang)}</span>
                       <input
+                        id={`renewal-date-${item.opportunityId}`}
                         type="date"
                         value={item.renewalDate || ""}
                         onChange={(e) =>
@@ -226,10 +312,10 @@ export default function ProgressPage() {
         <section className="lg:col-span-6 rounded-2xl bg-white dark:bg-[#131316] border border-stone-200 dark:border-zinc-800 p-6 shadow-xs space-y-4">
           <h2 className="text-base font-bold text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
             <Bookmark className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            {tf(UI_TEXT.progress.savedDemo, lang, { count: savedItems.length })}
+            {tf(UI_TEXT.progress.savedDemo, lang, { count: totalSavedCount })}
           </h2>
 
-          {savedItems.length === 0 ? (
+          {totalSavedCount === 0 ? (
             <p className="text-sm text-slate-500 dark:text-zinc-400">
               {t(UI_TEXT.progress.noSaved, lang)}
             </p>
@@ -240,19 +326,65 @@ export default function ProgressPage() {
                   key={s.id}
                   className="p-4 rounded-2xl bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-between gap-3"
                 >
-                  <div>
-                    <p className="text-sm font-bold text-zinc-950 dark:text-zinc-50">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-zinc-950 dark:text-zinc-50 truncate">
                       {t(s.name, lang)}
                     </p>
                     <p className="text-xs text-slate-600 dark:text-zinc-400">{t(s.amountLabel, lang)}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedScholarship(s)}
-                    className="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold shrink-0"
-                  >
-                    {t(UI_TEXT.progress.open, lang)}
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedScholarship(s)}
+                      className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+                    >
+                      {t(UI_TEXT.progress.open, lang)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleSaveScholarship(s.id)}
+                      aria-label={`Remove ${t(s.name, lang)} from saved`}
+                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {savedOtherItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-4 rounded-2xl bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-zinc-950 dark:text-zinc-50 truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-zinc-400 truncate">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {item.url && (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold"
+                      >
+                        Portal
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => toggleSaveScholarship(item.id)}
+                      aria-label={`Remove ${item.title} from saved`}
+                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

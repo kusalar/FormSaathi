@@ -530,7 +530,7 @@ function OpportunitiesContent() {
               Indian Engineering &amp; Global Remote Discovery
             </span>
             {internshipSourceMode === "live" && liveState.isLive && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/400/20 border border-emerald-400/40 text-xs font-bold text-emerald-200">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-200">
                 <Radio className="w-3.5 h-3.5 animate-pulse" />
                 LIVE API + OFFICIAL SOURCES
               </span>
@@ -1098,6 +1098,12 @@ function OpportunitiesContent() {
                         <img
                           src={opp.companyLogo}
                           alt={opp.organisation}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
                           className="w-10 h-10 rounded-xl object-contain border border-slate-100 dark:border-zinc-800/80 bg-white dark:bg-[#131316] shrink-0"
                         />
                       ) : (
@@ -1245,6 +1251,7 @@ function OpportunitiesContent() {
                         <input
                           type="text"
                           value={notesDraft}
+                          aria-label={`Personal note for ${opp.title}`}
                           onChange={(e) => setNotesDraft(e.target.value)}
                           placeholder="Add personal application notes or reminders..."
                           className="flex-1 rounded-xl border border-stone-200 dark:border-zinc-800 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600"

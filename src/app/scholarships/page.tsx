@@ -838,6 +838,7 @@ export default function ScholarshipsPage() {
                       <input
                         type="text"
                         value={notesDraft}
+                        aria-label={`Personal note for ${sch.title}`}
                         onChange={(e) => setNotesDraft(e.target.value)}
                         placeholder="Add personal scholarship notes..."
                         className="flex-1 rounded-xl border border-stone-200 dark:border-zinc-800 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600"

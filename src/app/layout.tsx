@@ -19,10 +19,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://formsathi.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "FormSaathi — Multilingual Scholarship & Career Companion",
   description:
     "Discover verified scholarships, check indicative eligibility, and prepare portal-ready documents using voice or text in English, Hindi, and Bengali.",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   keywords: [
     "FormSaathi",
     "scholarship assistant",
@@ -36,12 +47,21 @@ export const metadata: Metadata = {
       "Voice and document guidance for scholarships, internships, and portal readiness in English, Hindi, and Bengali.",
     type: "website",
     locale: "en_IN",
+    images: [
+      {
+        url: "/images/hero-scholar.jpg",
+        width: 1200,
+        height: 670,
+        alt: "FormSaathi multilingual scholarship and career companion",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "FormSaathi — Multilingual Scholarship & Career Companion",
     description:
       "Helping Indian students discover scholarships and prepare portal documents cleanly.",
+    images: ["/images/hero-scholar.jpg"],
   },
 };
 

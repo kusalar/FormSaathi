@@ -73,7 +73,7 @@ export function FloatingAssistant() {
                   {t(UI_TEXT.voice.chatLauncherTitle, lang)}
                 </span>
                 {userTurns > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-teal-500/20 border border-teal-400/30 text-[10px] font-bold text-teal-300 tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full bg-teal-500/20 border border-teal-400/30 text-[11px] font-bold text-teal-300 tabular-nums">
                     {messages.length}
                   </span>
                 )}
@@ -93,6 +93,8 @@ export function FloatingAssistant() {
         ) : (
           <motion.div
             key="drawer"
+            role="dialog"
+            aria-label={t(UI_TEXT.voice.assistantTitle, lang)}
             initial={{ opacity: 0, y: 24, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.92 }}

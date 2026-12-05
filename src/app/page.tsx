@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
@@ -71,12 +71,12 @@ export default function HomePage() {
 
   const [tipIndex, setTipIndex] = useState(0);
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
-  const [unifiedFeed, setUnifiedFeed] = useState<{
-    items: RankedUnifiedOpportunity[];
+  const [recommendationsState, setRecommendationsState] = useState<{
+    payload: UnifiedRecommendationsResponse | null;
     loading: boolean;
     error: string | null;
   }>({
-    items: [],
+    payload: null,
     loading: true,
     error: null,
   });
@@ -89,25 +89,23 @@ export default function HomePage() {
         if (!active) return;
         const payload = data as UnifiedRecommendationsResponse;
         if (!ok || !payload.ok || !Array.isArray(payload.items)) {
-          setUnifiedFeed({
-            items: [],
+          setRecommendationsState({
+            payload: null,
             loading: false,
             error: "Unable to load personalised recommendations right now.",
           });
           return;
         }
-        const scoped = payload.items.filter((i) => (user ? !i.isDemo : i.isDemo));
-        const ranked = rankUnifiedOpportunities(scoped, profile, payload.todayIso);
-        setUnifiedFeed({
-          items: getDiversifiedDashboardFeed(ranked, 5),
+        setRecommendationsState({
+          payload,
           loading: false,
           error: null,
         });
       })
       .catch(() => {
         if (!active) return;
-        setUnifiedFeed({
-          items: [],
+        setRecommendationsState({
+          payload: null,
           loading: false,
           error: "Unable to load personalised recommendations right now.",
         });
@@ -115,174 +113,134 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [profile, user]);
+  }, []);
 
-  const [liveInternship, setLiveInternship] = useState<{
+  const unifiedFeed = useMemo<{
+    items: RankedUnifiedOpportunity[];
+    loading: boolean;
+    error: string | null;
+  }>(() => {
+    const { payload, loading, error } = recommendationsState;
+    if (loading) return { items: [], loading: true, error: null };
+    if (error || !payload) {
+      return {
+        items: [],
+        loading: false,
+        error: error || "Unable to load personalised recommendations right now.",
+      };
+    }
+    const scoped = payload.items.filter((i) => (user ? !i.isDemo : i.isDemo));
+    const ranked = rankUnifiedOpportunities(scoped, profile, payload.todayIso);
+    return {
+      items: getDiversifiedDashboardFeed(ranked, 5),
+      loading: false,
+      error: null,
+    };
+  }, [recommendationsState, profile, user]);
+
+  const liveInternship = useMemo<{
     opp: Opportunity | null;
     isLive: boolean;
     loading: boolean;
     error: string | null;
     fetchedAt: string | null;
-  }>({
-    opp: null,
-    isLive: false,
-    loading: true,
-    error: null,
-    fetchedAt: null,
-  });
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/internships?country=IN&page=1")
-      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => {
-        if (!active) return;
-        if (!ok || !data.ok || !Array.isArray(data.opportunities) || data.opportunities.length === 0) {
-          setLiveInternship({
-            opp: null,
-            isLive: false,
-            loading: false,
-            error: data.error || "Live internship feed temporarily unavailable.",
-            fetchedAt: data.lastSuccessfulFetchAt || null,
-          });
-          return;
-        }
-        const liveOnly = (data.opportunities as Opportunity[]).filter(
-          (o) => o.sourceBadge === "LIVE API"
-        );
-        const best = liveOnly
-          .map((o) => ({ opp: o, match: matchOpportunity(profile, o) }))
-          .sort((a, b) => b.match.percentage - a.match.percentage)[0];
-        setLiveInternship({
-          opp: best?.opp || liveOnly[0] || null,
-          isLive: liveOnly.length > 0,
-          loading: false,
-          error: liveOnly.length === 0 ? "No live remote internships matched." : null,
-          fetchedAt: data.fetchedAt || null,
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setLiveInternship({
-          opp: null,
-          isLive: false,
-          loading: false,
-          error: "Live internship feed temporarily unavailable.",
-          fetchedAt: null,
-        });
-      });
-    return () => {
-      active = false;
+  }>(() => {
+    const { payload, loading, error } = recommendationsState;
+    if (loading) {
+      return { opp: null, isLive: false, loading: true, error: null, fetchedAt: null };
+    }
+    if (error || !payload) {
+      return {
+        opp: null,
+        isLive: false,
+        loading: false,
+        error: "Live internship feed temporarily unavailable.",
+        fetchedAt: null,
+      };
+    }
+    const liveOnly = payload.items
+      .filter((i) => i.category === "internship" && i.dataSourceType === "LIVE API" && i.originalOpportunity)
+      .map((i) => i.originalOpportunity as Opportunity);
+    const best = liveOnly
+      .map((o) => ({ opp: o, match: matchOpportunity(profile, o) }))
+      .sort((a, b) => b.match.percentage - a.match.percentage)[0];
+    return {
+      opp: best?.opp || liveOnly[0] || null,
+      isLive: liveOnly.length > 0,
+      loading: false,
+      error: liveOnly.length === 0 ? "No live remote internships matched." : null,
+      fetchedAt: payload.fetchedAt || null,
     };
-  }, [profile]);
+  }, [recommendationsState, profile]);
 
-  const [liveJob, setLiveJob] = useState<{
+  const liveJob = useMemo<{
     opp: Opportunity | null;
     isLive: boolean;
     loading: boolean;
     error: string | null;
-  }>({
-    opp: null,
-    isLive: false,
-    loading: true,
-    error: null,
-  });
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/jobs?country=IN&page=1")
-      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => {
-        if (!active) return;
-        if (!ok || !data.ok || !Array.isArray(data.opportunities)) {
-          setLiveJob({
-            opp: null,
-            isLive: false,
-            loading: false,
-            error: "Live job feed temporarily unavailable.",
-          });
-          return;
-        }
-        const liveOnly = (data.opportunities as Opportunity[]).filter(
-          (o) => o.sourceBadge === "LIVE API"
-        );
-        const best = liveOnly
-          .map((o) => ({ opp: o, match: matchOpportunity(profile, o) }))
-          .sort((a, b) => b.match.percentage - a.match.percentage)[0];
-        setLiveJob({
-          opp: best?.opp || liveOnly[0] || null,
-          isLive: liveOnly.length > 0,
-          loading: false,
-          error: liveOnly.length === 0 ? "No live entry roles matched." : null,
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setLiveJob({
-          opp: null,
-          isLive: false,
-          loading: false,
-          error: "Live job feed temporarily unavailable.",
-        });
-      });
-    return () => {
-      active = false;
+  }>(() => {
+    const { payload, loading, error } = recommendationsState;
+    if (loading) {
+      return { opp: null, isLive: false, loading: true, error: null };
+    }
+    if (error || !payload) {
+      return {
+        opp: null,
+        isLive: false,
+        loading: false,
+        error: "Live job feed temporarily unavailable.",
+      };
+    }
+    const liveOnly = payload.items
+      .filter((i) => i.category === "job" && i.dataSourceType === "LIVE API" && i.originalOpportunity)
+      .map((i) => i.originalOpportunity as Opportunity);
+    const best = liveOnly
+      .map((o) => ({ opp: o, match: matchOpportunity(profile, o) }))
+      .sort((a, b) => b.match.percentage - a.match.percentage)[0];
+    return {
+      opp: best?.opp || liveOnly[0] || null,
+      isLive: liveOnly.length > 0,
+      loading: false,
+      error: liveOnly.length === 0 ? "No live entry roles matched." : null,
     };
-  }, [profile]);
+  }, [recommendationsState, profile]);
 
-  const [liveComp, setLiveComp] = useState<{
+  const liveComp = useMemo<{
     opp: Opportunity | null;
     isLive: boolean;
     loading: boolean;
     error: string | null;
-  }>({
-    opp: null,
-    isLive: false,
-    loading: true,
-    error: null,
-  });
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/competitions?country=IN&page=1")
-      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => {
-        if (!active) return;
-        if (!ok || !data.ok || !Array.isArray(data.opportunities)) {
-          setLiveComp({
-            opp: null,
-            isLive: false,
-            loading: false,
-            error: "Live competition feed temporarily unavailable.",
-          });
-          return;
-        }
-        const liveOnly = (data.opportunities as Opportunity[]).filter(
-          (o) => o.sourceBadge === "LIVE API"
-        );
-        const best = liveOnly
-          .map((o) => ({ opp: o, match: matchCompetition(profile, o) }))
-          .sort((a, b) => b.match.percentage - a.match.percentage)[0];
-        setLiveComp({
-          opp: best?.opp || liveOnly[0] || null,
-          isLive: liveOnly.length > 0,
-          loading: false,
-          error: liveOnly.length === 0 ? "No live hackathons available right now." : null,
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setLiveComp({
-          opp: null,
-          isLive: false,
-          loading: false,
-          error: "Live competition feed temporarily unavailable.",
-        });
-      });
-    return () => {
-      active = false;
+  }>(() => {
+    const { payload, loading, error } = recommendationsState;
+    if (loading) {
+      return { opp: null, isLive: false, loading: true, error: null };
+    }
+    if (error || !payload) {
+      return {
+        opp: null,
+        isLive: false,
+        loading: false,
+        error: "Live competition feed temporarily unavailable.",
+      };
+    }
+    const liveOnly = payload.items
+      .filter(
+        (i) =>
+          (i.category === "hackathon" || i.category === "competition") &&
+          i.dataSourceType === "LIVE API" &&
+          i.originalOpportunity
+      )
+      .map((i) => i.originalOpportunity as Opportunity);
+    const best = liveOnly
+      .map((o) => ({ opp: o, match: matchCompetition(profile, o) }))
+      .sort((a, b) => b.match.percentage - a.match.percentage)[0];
+    return {
+      opp: best?.opp || liveOnly[0] || null,
+      isLive: liveOnly.length > 0,
+      loading: false,
+      error: liveOnly.length === 0 ? "No live hackathons available right now." : null,
     };
-  }, [profile]);
+  }, [recommendationsState, profile]);
 
   const topInternshipMatch = liveInternship.opp
     ? matchOpportunity(profile, liveInternship.opp)

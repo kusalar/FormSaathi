@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -68,6 +68,14 @@ export function ProDocOptimizer() {
   const [optimizing, setOptimizing] = useState(false);
   const [optimizedUrl, setOptimizedUrl] = useState<string | null>(null);
   const [optimizedKb, setOptimizedKb] = useState<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (optimizedUrl) {
+        URL.revokeObjectURL(optimizedUrl);
+      }
+    };
+  }, [optimizedUrl]);
 
   const preset =
     PORTAL_PRESETS.find((p) => p.id === presetId) || PORTAL_PRESETS[0];
@@ -179,10 +187,14 @@ export function ProDocOptimizer() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+          <label
+            htmlFor="doc-optimizer-preset"
+            className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+          >
             {t(UI_TEXT.documents.optimizer.selectPreset, lang)}
           </label>
           <SelectMenu
+            id="doc-optimizer-preset"
             fullWidth
             size="md"
             ariaLabel={t(UI_TEXT.documents.optimizer.selectPreset, lang)}
@@ -199,17 +211,24 @@ export function ProDocOptimizer() {
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+          <label
+            htmlFor="doc-optimizer-file"
+            className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+          >
             {t(UI_TEXT.documents.optimizer.checkLocalFile, lang)}
           </label>
-          <label className="flex items-center justify-center gap-2 w-full rounded-xl border border-dashed border-stone-300 bg-[#faf9f6] dark:bg-zinc-900/70 hover:bg-stone-100 px-3 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 cursor-pointer">
+          <label
+            htmlFor="doc-optimizer-file"
+            className="flex items-center justify-center gap-2 w-full rounded-xl border border-dashed border-stone-300 dark:border-zinc-700 bg-[#faf9f6] dark:bg-zinc-900/70 hover:bg-stone-100 dark:hover:bg-zinc-800 px-3 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 cursor-pointer focus-within:ring-2 focus-within:ring-teal-600"
+          >
             <Upload className="w-3.5 h-3.5" />
-            <span>{fileInfo ? fileInfo.name : t(UI_TEXT.documents.optimizer.chooseFile, lang)}</span>
+            <span className="truncate">{fileInfo ? fileInfo.name : t(UI_TEXT.documents.optimizer.chooseFile, lang)}</span>
             <input
+              id="doc-optimizer-file"
               type="file"
               accept="image/*,.pdf"
               onChange={handleFileSelect}
-              className="hidden"
+              className="sr-only"
             />
           </label>
         </div>
@@ -244,7 +263,7 @@ export function ProDocOptimizer() {
             )}
           </div>
 
-          {fileInfo.file.type.startsWith("image/") && (
+          {fileInfo.file.type.startsWith("image/") ? (
             isPro ? (
               <button
                 type="button"
@@ -266,6 +285,14 @@ export function ProDocOptimizer() {
                 {t(UI_TEXT.documents.optimizer.unlockPro, lang)}
               </Link>
             )
+          ) : (
+            <p className="text-[11px] font-medium text-stone-700 dark:text-zinc-300 max-w-xs">
+              {preset.accepts === "image"
+                ? "This portal slot requires an image scan (JPG/PNG). Export your PDF page as JPG to auto-compress locally."
+                : isWithinLimit
+                ? "PDF size already satisfies this portal limit."
+                : "Re-export your PDF at 100–150 DPI or upload a JPG/PNG page scan for one-click local compression."}
+            </p>
           )}
         </div>
       )}

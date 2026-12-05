@@ -117,19 +117,19 @@ function getMatchBadge(status: RankedUnifiedOpportunity["match"]["status"]) {
       return {
         label: "Likely Eligible",
         cls: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60",
-        barCls: "bg-emerald-50 dark:bg-emerald-950/400",
+        barCls: "bg-emerald-600 dark:bg-emerald-400",
       };
     case "needs_verification":
       return {
         label: "Verify on Portal",
         cls: "bg-amber-50 dark:bg-amber-950/40 text-amber-800 border-amber-200 dark:border-amber-800/60",
-        barCls: "bg-amber-50 dark:bg-amber-950/400",
+        barCls: "bg-amber-500 dark:bg-amber-400",
       };
     case "needs_information":
       return {
         label: "Complete Profile",
         cls: "bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-400 border-stone-200 dark:border-zinc-800",
-        barCls: "bg-teal-50 dark:bg-teal-950/500",
+        barCls: "bg-teal-600 dark:bg-teal-400",
       };
     case "ineligible":
       return {
@@ -624,8 +624,12 @@ function RecommendationsContent() {
       <div className="rounded-2xl border border-slate-200/90 bg-white dark:bg-[#131316] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <label htmlFor="recommendations-search" className="sr-only">
+              Search recommendations
+            </label>
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              id="recommendations-search"
               type="text"
               value={searchQuery}
               onChange={(e) => {
@@ -633,6 +637,7 @@ function RecommendationsContent() {
                 setPage(1);
               }}
               placeholder="Search title, company, skill, branch, state..."
+              aria-label="Search recommendations"
               className="w-full rounded-xl border border-stone-200 dark:border-zinc-700 bg-[#faf9f6] dark:bg-zinc-900 pl-10 pr-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600"
             />
           </div>
@@ -1107,6 +1112,7 @@ function RecommendationsContent() {
                         <input
                           type="text"
                           value={noteValue}
+                          aria-label={`Personal note for ${item.title}`}
                           onChange={(e) =>
                             setNoteDrafts((prev) => ({
                               ...prev,

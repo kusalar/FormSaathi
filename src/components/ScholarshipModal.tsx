@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { useDialogFocusTrap } from "@/lib/a11y";
 import { evaluateEligibility } from "@/lib/scholarships";
 import {
   evaluateDemoDocumentReadiness,
@@ -32,17 +33,11 @@ export function ScholarshipModal() {
     savedScholarships,
     toggleSaveScholarship,
   } = useApp();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!selectedScholarship) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSelectedScholarship(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedScholarship, setSelectedScholarship]);
+  useDialogFocusTrap(Boolean(selectedScholarship), dialogRef, () =>
+    setSelectedScholarship(null)
+  );
 
   const eligibility = selectedScholarship
     ? evaluateEligibility(profile, selectedScholarship, lang)
@@ -78,11 +73,13 @@ export function ScholarshipModal() {
           onClick={() => setSelectedScholarship(null)}
         >
           <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={SPRING_SNAPPY}
-            className="bg-white dark:bg-[#131316] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200 dark:border-zinc-800 p-6 sm:p-8"
+            className="bg-white dark:bg-[#131316] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200 dark:border-zinc-800 p-6 sm:p-8 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">

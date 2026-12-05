@@ -2,6 +2,10 @@ import { fetchAllCompetitions } from "@/lib/opportunities/competitions/aggregato
 import { fetchAllInternships } from "@/lib/opportunities/providers/aggregator";
 import { fetchAllJobs } from "@/lib/opportunities/providers/jobAggregator";
 import { fetchAllScholarships } from "@/lib/scholarships/providers/aggregator";
+import {
+  invalidateCatalogStoreCache,
+  readPublicOpportunitiesFromSupabase,
+} from "@/lib/sync/catalogStore";
 import { deduplicateUnifiedOpportunities } from "./deduplicate";
 import {
   normalizeOpportunityToUnified,
@@ -17,6 +21,12 @@ import {
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 let cachedResponse: UnifiedRecommendationsResponse | null = null;
 let cachedAtMs = 0;
+
+export function invalidateUnifiedOpportunitiesCache() {
+  cachedResponse = null;
+  cachedAtMs = 0;
+  invalidateCatalogStoreCache();
+}
 
 function computeCategoryCounts(
   items: UnifiedOpportunity[]
@@ -53,12 +63,13 @@ export async function fetchUnifiedOpportunities(options?: {
   const todayIso = new Date(nowMs).toISOString().slice(0, 10);
   const fetchedAt = new Date(nowMs).toISOString();
 
-  const [schResult, intResult, jobResult, compResult] =
+  const [schResult, intResult, jobResult, compResult, dbResult] =
     await Promise.allSettled([
       fetchAllScholarships(),
       fetchAllInternships({ query: "", page: 1, refresh }),
       fetchAllJobs({ query: "", page: 1, refresh }),
       fetchAllCompetitions({ country: "all", mode: "all", page: 1, refresh }),
+      readPublicOpportunitiesFromSupabase(),
     ]);
 
   const rawItems: UnifiedOpportunity[] = [];
@@ -158,8 +169,49 @@ export async function fetchUnifiedOpportunities(options?: {
     );
   }
 
+  const dbRows =
+    dbResult.status === "fulfilled" ? dbResult.value : [];
+  const dbById = new Map(dbRows.map((row) => [row.id, row]));
+  const seenIds = new Set<string>();
+
+  const mergedItems = rawItems.map((item) => {
+    seenIds.add(item.id);
+    const stored = dbById.get(item.id);
+    if (!stored || item.dataSourceType === "LIVE API") {
+      return item;
+    }
+    const resolvedDeadline = stored.deadline || item.deadline;
+    const isExpired =
+      stored.applicationStatusLabel === "Closed" ||
+      Boolean(resolvedDeadline && resolvedDeadline < todayIso);
+    return {
+      ...item,
+      deadline: resolvedDeadline,
+      lastVerifiedAt:
+        stored.lastVerifiedAt > item.lastVerifiedAt
+          ? stored.lastVerifiedAt
+          : item.lastVerifiedAt,
+      lastFetchedAt:
+        stored.lastFetchedAt > item.lastFetchedAt
+          ? stored.lastFetchedAt
+          : item.lastFetchedAt,
+      applicationStatusLabel: isExpired
+        ? ("Closed" as const)
+        : stored.applicationStatusLabel !== "Unverified"
+        ? stored.applicationStatusLabel
+        : item.applicationStatusLabel,
+    };
+  });
+
+  // Append any additional database-only records synced or curated in Supabase
+  for (const row of dbRows) {
+    if (!seenIds.has(row.id)) {
+      mergedItems.push(row);
+    }
+  }
+
   const { items: deduplicated, removedCount } =
-    deduplicateUnifiedOpportunities(rawItems);
+    deduplicateUnifiedOpportunities(mergedItems);
 
   const response: UnifiedRecommendationsResponse = {
     ok: deduplicated.length > 0,

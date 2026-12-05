@@ -103,7 +103,7 @@ export function SlidingTabs<T extends string>({
               <span>{item.label}</span>
               {typeof item.count === "number" && (
                 <span
-                  className={`tabular-nums text-[10px] px-1.5 py-0.2 rounded-full ${
+                  className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-full ${
                     active
                       ? "bg-white/15 text-zinc-100 dark:bg-zinc-900/15 dark:text-zinc-900"
                       : "bg-stone-200/80 dark:bg-zinc-800 text-stone-700 dark:text-zinc-300"
@@ -202,6 +202,7 @@ export interface SelectOption<T extends string = string> {
 }
 
 interface SelectMenuProps<T extends string = string> {
+  id?: string;
   value: T;
   onChange: (next: T) => void;
   options: Array<SelectOption<T>>;
@@ -216,6 +217,7 @@ interface SelectMenuProps<T extends string = string> {
 }
 
 export function SelectMenu<T extends string = string>({
+  id,
   value,
   onChange,
   options,
@@ -229,10 +231,17 @@ export function SelectMenu<T extends string = string>({
   fullWidth = false,
 }: SelectMenuProps<T>) {
   const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const listboxId = useId();
 
-  const selected = options.find((o) => o.value === value) || options[0];
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((o) => o.value === value)
+  );
+  const selected = options[selectedIndex] || options[0];
 
   useEffect(() => {
     if (!open) return;
@@ -242,7 +251,10 @@ export function SelectMenu<T extends string = string>({
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     window.addEventListener("keydown", handleEscape);
@@ -251,6 +263,76 @@ export function SelectMenu<T extends string = string>({
       window.removeEventListener("keydown", handleEscape);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const btn = optionRefs.current[activeIndex];
+    if (btn) {
+      btn.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, activeIndex]);
+
+  const openMenuAt = (index: number) => {
+    const safeIdx = Math.max(0, Math.min(options.length - 1, index));
+    setActiveIndex(safeIdx);
+    setOpen(true);
+    window.requestAnimationFrame(() => {
+      optionRefs.current[safeIdx]?.focus();
+    });
+  };
+
+  const commitSelection = (nextVal: T) => {
+    onChange(nextVal);
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (options.length === 0) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) {
+        openMenuAt(selectedIndex);
+      } else {
+        const delta = e.key === "ArrowDown" ? 1 : -1;
+        const nextIdx = (activeIndex + delta + options.length) % options.length;
+        setActiveIndex(nextIdx);
+        optionRefs.current[nextIdx]?.focus();
+      }
+    } else if (e.key === "Home" && !open) {
+      e.preventDefault();
+      openMenuAt(0);
+    } else if (e.key === "End" && !open) {
+      e.preventDefault();
+      openMenuAt(options.length - 1);
+    }
+  };
+
+  const handleListKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
+    if (options.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const nextIdx = (activeIndex + 1) % options.length;
+      setActiveIndex(nextIdx);
+      optionRefs.current[nextIdx]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const nextIdx = (activeIndex - 1 + options.length) % options.length;
+      setActiveIndex(nextIdx);
+      optionRefs.current[nextIdx]?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setActiveIndex(0);
+      optionRefs.current[0]?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      const last = options.length - 1;
+      setActiveIndex(last);
+      optionRefs.current[last]?.focus();
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
+  };
 
   const sizeCls =
     size === "xs"
@@ -265,13 +347,22 @@ export function SelectMenu<T extends string = string>({
       className={`relative ${fullWidth ? "w-full" : "inline-block"} ${className}`}
     >
       <motion.button
+        ref={triggerRef}
+        id={id}
         whileTap={{ scale: 0.98 }}
         type="button"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (open) {
+            setOpen(false);
+          } else {
+            openMenuAt(selectedIndex);
+          }
+        }}
+        onKeyDown={handleTriggerKeyDown}
         className={`inline-flex items-center justify-between gap-2 bg-white dark:bg-zinc-900 border ${
           open
             ? "border-teal-600 ring-2 ring-teal-600/15 dark:border-teal-500"
@@ -299,6 +390,8 @@ export function SelectMenu<T extends string = string>({
             id={listboxId}
             role="listbox"
             aria-label={ariaLabel}
+            aria-activedescendant={`${listboxId}-opt-${activeIndex}`}
+            onKeyDown={handleListKeyDown}
             initial={{
               opacity: 0,
               y: placement === "top" ? 6 : -6,
@@ -315,23 +408,32 @@ export function SelectMenu<T extends string = string>({
               placement === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"
             } ${
               align === "right" ? "right-0" : "left-0"
-            } min-w-[160px] ${
+            } min-w-[160px] max-w-[calc(100vw-2rem)] ${
               fullWidth ? "w-full" : ""
             } max-h-64 overflow-y-auto rounded-xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-stone-200 dark:border-zinc-700 shadow-xl shadow-zinc-950/15 dark:shadow-black/50 p-1 z-50 space-y-0.5`}
           >
-            {options.map((opt) => {
+            {options.map((opt, idx) => {
               const isSelected = opt.value === value;
+              const isActive = idx === activeIndex;
               return (
-                <li key={opt.value} role="option" aria-selected={isSelected}>
+                <li
+                  key={opt.value}
+                  id={`${listboxId}-opt-${idx}`}
+                  role="option"
+                  aria-selected={isSelected}
+                >
                   <button
-                    type="button"
-                    onClick={() => {
-                      onChange(opt.value);
-                      setOpen(false);
+                    ref={(el) => {
+                      optionRefs.current[idx] = el;
                     }}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
+                    type="button"
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => commitSelection(opt.value)}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer ${
                       isSelected
                         ? "bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-300 font-semibold"
+                        : isActive
+                        ? "bg-stone-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
                         : "text-zinc-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800"
                     }`}
                   >

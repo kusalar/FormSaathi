@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -37,6 +37,7 @@ import { LANGUAGE_META, t, tf, UI_TEXT } from "@/lib/i18n";
 import { Language } from "@/types";
 import { SelectMenu, SPRING_SNAPPY } from "./ui/Primitives";
 import { FloatingAssistant } from "./FloatingAssistant";
+import { useDialogFocusTrap } from "@/lib/a11y";
 
 interface NavItemConfig {
   href: string;
@@ -139,6 +140,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useApp();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const mobileDrawerRef = useRef<HTMLDivElement | null>(null);
+  const notifContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogFocusTrap(mobileNavOpen, mobileDrawerRef, () =>
+    setMobileNavOpen(false)
+  );
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        notifContainerRef.current &&
+        !notifContainerRef.current.contains(e.target as Node)
+      ) {
+        setNotifOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNotifOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [notifOpen]);
 
   const urgentRenewals = Object.values(applicationTracking)
     .map((item) => {
@@ -262,16 +290,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="flex-1 bg-zinc-100" />
           <span className="flex-1 bg-teal-500" />
         </div>
-        <p className="mt-2 text-[10px] text-center text-zinc-500 flex items-center justify-center gap-1">
+        <p className="mt-2 text-[11px] text-center text-zinc-400 flex items-center justify-center gap-1">
           <ShieldCheck className="w-3 h-3 text-teal-500" />
           {t(UI_TEXT.shell.privacyDemo, lang)}
         </p>
+        <div className="mt-2 flex items-center justify-center gap-3 text-[11px] text-zinc-400">
+          <Link href="/privacy" onClick={() => setMobileNavOpen(false)} className="hover:text-teal-400 transition-colors">
+            Privacy
+          </Link>
+          <span aria-hidden="true">•</span>
+          <Link href="/terms" onClick={() => setMobileNavOpen(false)} className="hover:text-teal-400 transition-colors">
+            Terms
+          </Link>
+        </div>
       </div>
     </div>
   );
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-zinc-900 focus:text-white focus:text-xs focus:font-bold focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+      >
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen z-30">
         {renderSidebar("desktop")}
@@ -290,11 +333,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileNavOpen(false)}
             />
             <motion.div
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Primary Navigation"
+              tabIndex={-1}
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={SPRING_SNAPPY}
-              className="relative w-72 max-w-[85vw] h-full z-10 shadow-2xl"
+              className="relative w-72 max-w-[85vw] h-full z-10 shadow-2xl focus:outline-none"
             >
               <button
                 type="button"
@@ -313,8 +361,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-[#faf9f6]/90 dark:bg-[#0a0a0c]/90 backdrop-blur-md border-b border-stone-200/80 dark:border-zinc-800/80 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5">
+        <header className="sticky top-0 z-20 bg-[#faf9f6]/90 dark:bg-[#0a0a0c]/90 backdrop-blur-md border-b border-stone-200/80 dark:border-zinc-800/80 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -332,7 +380,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
             {/* Theme Dropdown (Default: System) */}
             <SelectMenu
               size="sm"
@@ -341,7 +389,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               value={theme}
               onChange={(val) => setTheme(val)}
               options={themeOptions}
-              buttonClassName="rounded-xl"
+              buttonClassName="rounded-xl px-2 sm:px-3"
             />
 
             {/* Language Dropdown */}
@@ -353,22 +401,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onChange={(val) => setLang(val as Language)}
               options={langOptions}
               icon={<Globe className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />}
-              buttonClassName="rounded-xl"
+              buttonClassName="rounded-xl px-2 sm:px-3"
             />
 
             {/* Notifications */}
-            <div className="relative">
+            <div ref={notifContainerRef} className="relative">
               <motion.button
                 whileTap={{ scale: 0.94 }}
                 whileHover={{ y: -1 }}
                 type="button"
                 onClick={() => setNotifOpen(!notifOpen)}
+                aria-expanded={notifOpen}
                 aria-label={t(UI_TEXT.shell.recentNotifications, lang)}
                 className="relative p-2 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-zinc-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-teal-600 cursor-pointer transition"
               >
                 <Bell className="w-4 h-4" />
                 {urgentRenewals.length > 0 ? (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
                     {urgentRenewals.length}
                   </span>
                 ) : (
@@ -383,7 +432,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: 0.16 }}
-                    className="absolute right-0 mt-2 w-80 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 shadow-xl dark:shadow-black/50 p-3 z-40 space-y-3"
+                    className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 shadow-xl dark:shadow-black/50 p-3 z-40 space-y-3"
                   >
                     {urgentRenewals.length > 0 && (
                       <div>
@@ -537,7 +586,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
 
         {/* Page Body (extra bottom padding so minimized launcher never covers bottom actions) */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 max-w-7xl w-full mx-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 max-w-7xl w-full mx-auto focus:outline-none">
           {children}
         </main>
       </div>

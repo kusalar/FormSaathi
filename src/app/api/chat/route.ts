@@ -7,6 +7,7 @@ import {
   retrieveRelevantChunks,
   RetrievedChunk,
 } from "@/lib/rag";
+import { enforceApiRateLimit } from "@/lib/security/rateLimit";
 import { createClient } from "@/lib/supabase/server";
 import { Language, StudentProfile } from "@/types";
 
@@ -142,6 +143,13 @@ async function tryGeminiGroundedSynthesis(params: {
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimited = enforceApiRateLimit(request, {
+    prefix: "api-chat",
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (rateLimited) return rateLimited;
+
   try {
     const body = (await request.json()) as ChatRequestBody;
     const message = typeof body.message === "string" ? body.message.trim() : "";
@@ -159,9 +167,15 @@ export async function POST(request: NextRequest) {
       ? body.history
           .filter(
             (h): h is { role: string; text: string } =>
-              typeof h?.role === "string" && typeof h?.text === "string"
+              typeof h?.role === "string" &&
+              typeof h?.text === "string" &&
+              h.text.trim().length > 0
           )
           .slice(-6)
+          .map((h) => ({
+            role: h.role === "assistant" ? "assistant" : "user",
+            text: h.text.trim().slice(0, 500),
+          }))
       : [];
 
     // Determine authentication state server-side — never trust a client boolean

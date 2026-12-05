@@ -270,10 +270,14 @@ export default function HelpdeskPage() {
       <section className="rounded-2xl bg-white dark:bg-[#131316] border border-stone-200 dark:border-zinc-800 p-5 shadow-xs space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <div>
-            <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+            <label
+              htmlFor="desk-state-select"
+              className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+            >
               {t(UI_TEXT.helpdesk.stateLabel, lang)}
             </label>
             <SelectMenu
+              id="desk-state-select"
               fullWidth
               size="md"
               ariaLabel={t(UI_TEXT.helpdesk.stateLabel, lang)}
@@ -284,10 +288,14 @@ export default function HelpdeskPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+            <label
+              htmlFor="desk-course-select"
+              className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+            >
               {t(UI_TEXT.helpdesk.courseLabel, lang)}
             </label>
             <SelectMenu
+              id="desk-course-select"
               fullWidth
               size="md"
               ariaLabel={t(UI_TEXT.helpdesk.courseLabel, lang)}
@@ -298,10 +306,14 @@ export default function HelpdeskPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+            <label
+              htmlFor="desk-year-select"
+              className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+            >
               {t(UI_TEXT.helpdesk.yearLabel, lang)}
             </label>
             <SelectMenu
+              id="desk-year-select"
               fullWidth
               size="md"
               ariaLabel={t(UI_TEXT.helpdesk.yearLabel, lang)}
@@ -312,10 +324,14 @@ export default function HelpdeskPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+            <label
+              htmlFor="desk-income-select"
+              className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+            >
               {t(UI_TEXT.helpdesk.incomeLabel, lang)}
             </label>
             <SelectMenu
+              id="desk-income-select"
               fullWidth
               size="md"
               ariaLabel={t(UI_TEXT.helpdesk.incomeLabel, lang)}
@@ -331,10 +347,14 @@ export default function HelpdeskPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+            <label
+              htmlFor="desk-category-select"
+              className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+            >
               {t(UI_TEXT.helpdesk.categoryLabel, lang)}
             </label>
             <SelectMenu
+              id="desk-category-select"
               fullWidth
               size="md"
               ariaLabel={t(UI_TEXT.helpdesk.categoryLabel, lang)}
@@ -353,10 +373,14 @@ export default function HelpdeskPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+            <label
+              htmlFor="desk-institution-select"
+              className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+            >
               {t(UI_TEXT.helpdesk.institutionLabel, lang)}
             </label>
             <SelectMenu
+              id="desk-institution-select"
               fullWidth
               size="md"
               ariaLabel={t(UI_TEXT.helpdesk.institutionLabel, lang)}
@@ -429,30 +453,41 @@ export default function HelpdeskPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+                <label
+                  htmlFor="desk-brand-name"
+                  className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+                >
                   {t(UI_TEXT.helpdesk.brandLabel, lang)}
                 </label>
                 <input
+                  id="desk-brand-name"
                   type="text"
                   value={deskBrand}
                   onChange={(e) => setDeskBrand(e.target.value)}
                   placeholder="e.g., Vidyasagar College Scholarship Cell"
-                  className="w-full rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#131316] px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#131316] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+                <label
+                  htmlFor="desk-batch-csv"
+                  className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+                >
                   {t(UI_TEXT.helpdesk.batchCsvLabel, lang)}
                 </label>
-                <label className="flex items-center justify-center gap-2 w-full rounded-xl border border-dashed border-stone-300 bg-white dark:bg-[#131316] hover:bg-stone-50 px-3 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 cursor-pointer">
+                <label
+                  htmlFor="desk-batch-csv"
+                  className="flex items-center justify-center gap-2 w-full rounded-xl border border-dashed border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#131316] hover:bg-stone-50 dark:hover:bg-zinc-900 px-3 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 cursor-pointer focus-within:ring-2 focus-within:ring-teal-600"
+                >
                   <Upload className="w-3.5 h-3.5" />
                   {t(UI_TEXT.helpdesk.uploadCsv, lang)}
                   <input
+                    id="desk-batch-csv"
                     type="file"
                     accept=".csv,text/csv"
                     onChange={handleBatchCsv}
-                    className="hidden"
+                    className="sr-only"
                   />
                 </label>
               </div>

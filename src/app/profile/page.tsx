@@ -471,8 +471,12 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <label className="flex items-center gap-3 p-4 rounded-2xl bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 cursor-pointer">
+        <label
+          htmlFor="student-first-gen"
+          className="flex items-center gap-3 p-4 rounded-2xl bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 cursor-pointer"
+        >
           <input
+            id="student-first-gen"
             type="checkbox"
             checked={form.firstGen}
             onChange={(e) => setForm({ ...form, firstGen: e.target.checked })}

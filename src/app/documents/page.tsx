@@ -100,6 +100,7 @@ export default function DocumentsPage() {
           {t(UI_TEXT.documents.selectScholarship, lang)}
         </label>
         <SelectMenu
+          id="doc-scholarship-select"
           fullWidth
           size="md"
           ariaLabel={t(UI_TEXT.documents.selectScholarship, lang)}

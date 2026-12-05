@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
-import { HelpCircle, Mic, ShieldCheck, ExternalLink, Search, ChevronDown, Users } from "lucide-react";
+import Link from "next/link";
+import { HelpCircle, Mic, ShieldCheck, ExternalLink, Search, ChevronDown, Users, Scale } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { t, UI_TEXT } from "@/lib/i18n";
 import { getSpeechRecognitionConstructor, isSpeechSynthesisSupported } from "@/lib/voiceEngine";
@@ -14,9 +15,9 @@ const FAQS = [
       bn: "FormSaathi-তে দেখানো বৃত্তিগুলি কি আসল নাকি ডেমো ডেটা?",
     },
     a: {
-      en: "All scholarships in this MVP are clearly labelled DEMONSTRATION entries so you can practice eligibility matching and document preparation safely. Always verify live schemes on official portals like scholarships.gov.in.",
-      hi: "इस MVP में सभी छात्रवृत्तियाँ स्पष्ट रूप से डेमो (DEMONSTRATION) प्रविष्टियाँ हैं ताकि आप सुरक्षित रूप से अभ्यास कर सकें। वास्तविक योजनाओं के लिए हमेशा scholarships.gov.in जैसे आधिकारिक पोर्टल देखें।",
-      bn: "এই MVP-র সব বৃত্তি স্পষ্টভাবে ডেমো (DEMONSTRATION) হিসেবে চিহ্নিত, যাতে আপনি নিরাপদে অনুশীলন করতে পারেন। আসল প্রকল্পের জন্য সর্বদা scholarships.gov.in-এর মতো অফিসিয়াল পোর্টাল দেখুন।",
+      en: "Guest mode uses clearly labelled DEMONSTRATION schemes so anyone can safely practice matching and document checks. Once you sign in, FormSaathi shows verified official portals (like NSP, SVMCM, AICTE) alongside live internship, job, and hackathon feeds. Always check final deadlines directly on official portals.",
+      hi: "गेस्ट मोड में अभ्यास के लिए स्पष्ट रूप से चिह्नित डेमो (DEMONSTRATION) योजनाएं दिखती हैं। साइन इन करने के बाद आपको सत्यापित आधिकारिक पोर्टल (जैसे NSP, SVMCM, AICTE) और लाइव इंटर्नशिप/नौकरी फ़ीड दिखते हैं। अंतिम तिथि हमेशा आधिकारिक पोर्टल पर जांचें।",
+      bn: "গেস্ট মোডে অনুশীলনের জন্য স্পষ্টভাবে চিহ্নিত ডেমো (DEMONSTRATION) স্কিম দেখানো হয়। সাইন ইন করলে আপনি যাচাইকৃত অফিসিয়াল পোর্টাল (যেমন NSP, SVMCM, AICTE) এবং লাইভ ইন্টার্নশিপ/চাকরির তথ্য দেখতে পাবেন। চূড়ান্ত শেষ তারিখ সর্বদা অফিসিয়াল পোর্টালে যাচাই করুন।",
     },
   },
   {
@@ -145,13 +146,18 @@ export default function HelpPage() {
             Frequently Asked Questions
           </h2>
           <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <label htmlFor="help-faq-search" className="sr-only">
+              Search Frequently Asked Questions
+            </label>
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              id="help-faq-search"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search FAQs..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-stone-200 dark:border-zinc-800 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600"
+              aria-label="Search Frequently Asked Questions"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600"
             />
           </div>
         </div>
@@ -228,6 +234,19 @@ export default function HelpPage() {
             Connect on LinkedIn
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
+        </div>
+
+        <div className="pt-2 border-t border-stone-200 dark:border-zinc-800 flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-zinc-400">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-900 dark:text-zinc-200">
+            <Scale className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+            Policies &amp; Transparency:
+          </span>
+          <Link href="/privacy" className="font-semibold text-teal-700 dark:text-teal-400 hover:underline">
+            Privacy Policy
+          </Link>
+          <Link href="/terms" className="font-semibold text-teal-700 dark:text-teal-400 hover:underline">
+            Terms of Use
+          </Link>
         </div>
       </section>
     </div>

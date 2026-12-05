@@ -211,10 +211,14 @@ export default function ProStudioPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-6 space-y-3">
               <div>
-                <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+                <label
+                  htmlFor="pro-target-scheme"
+                  className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+                >
                   {t(UI_TEXT.pro.targetScheme, lang)}
                 </label>
                 <input
+                  id="pro-target-scheme"
                   type="text"
                   value={schemeName}
                   onChange={(e) => setSchemeName(e.target.value)}
@@ -222,10 +226,14 @@ export default function ProStudioPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+                <label
+                  htmlFor="pro-achievement"
+                  className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+                >
                   {t(UI_TEXT.pro.achievement, lang)}
                 </label>
                 <textarea
+                  id="pro-achievement"
                   rows={2}
                   value={achievement}
                   onChange={(e) => setAchievement(e.target.value)}
@@ -233,10 +241,14 @@ export default function ProStudioPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+                <label
+                  htmlFor="pro-financial"
+                  className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+                >
                   {t(UI_TEXT.pro.financialContext, lang)}
                 </label>
                 <textarea
+                  id="pro-financial"
                   rows={2}
                   value={financialContext}
                   onChange={(e) => setFinancialContext(e.target.value)}
@@ -245,10 +257,14 @@ export default function ProStudioPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+                  <label
+                    htmlFor="pro-career-goal"
+                    className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+                  >
                     {t(UI_TEXT.pro.careerGoal, lang)}
                   </label>
                   <input
+                    id="pro-career-goal"
                     type="text"
                     value={careerGoal}
                     onChange={(e) => setCareerGoal(e.target.value)}
@@ -256,10 +272,14 @@ export default function ProStudioPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1">
+                  <label
+                    htmlFor="pro-output-lang"
+                    className="block text-xs font-bold text-zinc-950 dark:text-zinc-50 mb-1"
+                  >
                     {t(UI_TEXT.pro.outputLanguage, lang)}
                   </label>
                   <SelectMenu
+                    id="pro-output-lang"
                     fullWidth
                     size="sm"
                     ariaLabel={t(UI_TEXT.pro.outputLanguage, lang)}
